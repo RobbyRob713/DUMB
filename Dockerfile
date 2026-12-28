@@ -271,6 +271,20 @@ RUN test -n "${DUMB_DOCS_REF}" && \
 ####################################################################################################################################################
 FROM rclone/rclone:${RCLONE_TAG} AS rclone-binary
 
+# Build explicitly with --target pi5-lite. Keep the normal final stage last.
+FROM base AS pi5-lite
+COPY --from=requirements-builder /venv /venv
+COPY --from=dumb-frontend-builder /dumb/frontend /dumb/frontend
+COPY LICENSE THIRD_PARTY_NOTICES.md /usr/share/doc/dumb/
+COPY . /
+ENV XDG_CONFIG_HOME=/config TERM=xterm PATH="/venv/bin:$PATH" \
+    DUMB_FFPROBE_MONITOR_ENABLED=false DUMB_METRICS_HISTORY_ENABLED=false \
+    DUMB_LOG_SIZE=2M DUMB_LOG_COUNT=2
+WORKDIR /
+RUN test -f /dumb/frontend/.output/server/index.mjs && test -x /venv/bin/python
+HEALTHCHECK --interval=60s --timeout=10s --start-period=90s CMD ["python", "/healthcheck.py"]
+ENTRYPOINT ["sh", "/pi5/entrypoint.sh"]
+
 FROM base AS final-stage
 ARG TARGETARCH
 ARG DEV_VERSION
