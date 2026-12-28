@@ -61,6 +61,12 @@
   </a>
 </div>
 
+## Raspberry Pi 5 · 2 GB
+
+Use the [Pi Lite build and startup guide](pi5/README.md) for a resource-limited
+dashboard alongside native Pi-hole and Unbound. The standard Compose instructions
+below start the full upstream image.
+
 ## 📜 Description
 
 **Distributed Unlimited Media Bridge (DUMB)** is an All-In-One (AIO) Docker image for building and operating a complete automated media stack from one container. It brings together Debrid and Usenet workflows, Arr automation, media servers, request/watchlist tools, service management, logs, metrics, notifications, updates, and embedded service UIs behind a guided setup experience.
