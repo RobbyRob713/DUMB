@@ -28,7 +28,8 @@ test -z "${DOCKER_HOST:-}"
 test "$(docker context inspect --format '{{.Endpoints.docker.Host}}')" = unix:///var/run/docker.sock
 docker compose version
 test "$(docker info --format '{{.CgroupVersion}}')" = 2
-test -f /sys/fs/cgroup/memory.swap.max
+# The root cgroup lacks memory.swap.max. Check the daemon managing Lite.
+test "$(docker info --format '{{.MemoryLimit}} {{.SwapLimit}}')" = "true true"
 free -m
 awk '/^MemAvailable:/ {ok=$2>=1179648} END{exit !ok}' /proc/meminfo
 df -h /
@@ -84,6 +85,12 @@ trap 'exit 1' INT TERM HUP
 echo "Dashboard startup including checks: $((SECONDS-start))s"
 cid=$(compose ps -q dumb)
 test -n "$cid"
+# Confirm kernel enforcement in the actual container before accepting the run.
+pid=$(docker inspect --format '{{.State.Pid}}' "$cid")
+group=$(awk -F: '$1=="0"{print $3}' "/proc/$pid/cgroup")
+test -n "$group"
+test "$(cat "/sys/fs/cgroup$group/memory.max")" = 805306368
+test "$(cat "/sys/fs/cgroup$group/memory.swap.max")" = 0
 for i in {1..30}; do
     printf '%ss ' "$((SECONDS-start))"
     probe
